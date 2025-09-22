@@ -1,11 +1,16 @@
 package com.blooddonation.app.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Entity
 @Table(name = "donation_requests")
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class DonationRequest {
     
     @Id
@@ -13,13 +18,14 @@ public class DonationRequest {
     private Long id;
     
     @ManyToOne
-    @JoinColumn(name = "donor_id", referencedColumnName = "id")
-    @NotNull(message = "Donor is required")
-    private DonorProfile donor;
+    @JoinColumn(name = "donor_id", referencedColumnName = "id", nullable = true)
+    @JsonIgnoreProperties({"lastDonationDate", "donationRequestsAsDonor"})
+    private DonorProfile donor; // Optional initially, filled when donor accepts
     
     @ManyToOne
     @JoinColumn(name = "recipient_id", referencedColumnName = "id")
     @NotNull(message = "Recipient is required")
+    @JsonIgnoreProperties({"requiredDate", "donationRequestsAsRecipient"})
     private RecipientProfile recipient;
     
     @Enumerated(EnumType.STRING)
@@ -36,9 +42,22 @@ public class DonationRequest {
     @Column(length = 500)
     private String notes;
     
+    // Relationships
+    @OneToMany(mappedBy = "donationRequest", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @JsonIgnoreProperties({"donationRequest"})
+    private List<DonationHistory> donationHistories;
+    
     // Constructors
     public DonationRequest() {
         this.requestDate = LocalDateTime.now();
+    }
+    
+    public DonationRequest(RecipientProfile recipient, String notes) {
+        this.recipient = recipient;
+        this.notes = notes;
+        this.requestDate = LocalDateTime.now();
+        this.status = Status.PENDING;
+        this.donor = null; // Will be filled when a donor accepts
     }
     
     public DonationRequest(DonorProfile donor, RecipientProfile recipient, String notes) {
@@ -107,6 +126,14 @@ public class DonationRequest {
     
     public void setNotes(String notes) {
         this.notes = notes;
+    }
+    
+    public List<DonationHistory> getDonationHistories() {
+        return donationHistories;
+    }
+    
+    public void setDonationHistories(List<DonationHistory> donationHistories) {
+        this.donationHistories = donationHistories;
     }
     
     @Override

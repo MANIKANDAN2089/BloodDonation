@@ -1,5 +1,6 @@
 package com.blooddonation.app.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -8,6 +9,7 @@ import jakarta.validation.constraints.Size;
 
 @Entity
 @Table(name = "users")
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class User {
     
     @Id
@@ -38,6 +40,15 @@ public class User {
     @NotNull(message = "Role is required")
     @Column(nullable = false)
     private Role role;
+    
+    // Relationships
+    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @JsonIgnoreProperties({"user"})
+    private DonorProfile donorProfile;
+    
+    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @JsonIgnoreProperties({"user"})
+    private RecipientProfile recipientProfile;
     
     // Constructors
     public User() {}
@@ -97,6 +108,22 @@ public class User {
     
     public void setRole(Role role) {
         this.role = role;
+    }
+    
+    public DonorProfile getDonorProfile() {
+        return donorProfile;
+    }
+    
+    public void setDonorProfile(DonorProfile donorProfile) {
+        this.donorProfile = donorProfile;
+    }
+    
+    public RecipientProfile getRecipientProfile() {
+        return recipientProfile;
+    }
+    
+    public void setRecipientProfile(RecipientProfile recipientProfile) {
+        this.recipientProfile = recipientProfile;
     }
     
     @Override

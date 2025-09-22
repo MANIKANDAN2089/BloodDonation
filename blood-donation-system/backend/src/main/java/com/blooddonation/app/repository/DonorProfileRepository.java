@@ -13,9 +13,11 @@ import java.util.Optional;
 @Repository
 public interface DonorProfileRepository extends JpaRepository<DonorProfile, Long> {
     
-    Optional<DonorProfile> findByUser(User user);
+    @Query("SELECT dp FROM DonorProfile dp WHERE dp.user = :user")
+    Optional<DonorProfile> findByUser(@Param("user") User user);
     
-    Optional<DonorProfile> findByUserId(Long userId);
+    @Query("SELECT dp FROM DonorProfile dp WHERE dp.user.id = :userId")
+    Optional<DonorProfile> findByUserId(@Param("userId") Long userId);
     
     List<DonorProfile> findByBloodGroup(DonorProfile.BloodGroup bloodGroup);
     

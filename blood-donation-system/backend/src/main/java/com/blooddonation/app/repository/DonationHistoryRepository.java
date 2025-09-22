@@ -3,6 +3,7 @@ package com.blooddonation.app.repository;
 import com.blooddonation.app.entity.DonationHistory;
 import com.blooddonation.app.entity.DonorProfile;
 import com.blooddonation.app.entity.RecipientProfile;
+import com.blooddonation.app.entity.DonationRequest;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -14,11 +15,14 @@ import java.util.List;
 @Repository
 public interface DonationHistoryRepository extends JpaRepository<DonationHistory, Long> {
     
-    List<DonationHistory> findByDonor(DonorProfile donor);
+    @Query("SELECT dh FROM DonationHistory dh WHERE dh.donor = :donor ORDER BY dh.actionDate DESC")
+    List<DonationHistory> findByDonor(@Param("donor") DonorProfile donor);
     
-    List<DonationHistory> findByRecipient(RecipientProfile recipient);
+    @Query("SELECT dh FROM DonationHistory dh WHERE dh.recipient = :recipient ORDER BY dh.actionDate DESC")
+    List<DonationHistory> findByRecipient(@Param("recipient") RecipientProfile recipient);
     
-    List<DonationHistory> findByAction(DonationHistory.HistoryAction action);
+    @Query("SELECT dh FROM DonationHistory dh WHERE dh.action = :action ORDER BY dh.actionDate DESC")
+    List<DonationHistory> findByAction(@Param("action") DonationHistory.HistoryAction action);
     
     @Query("SELECT dh FROM DonationHistory dh WHERE dh.donor.user.id = :userId ORDER BY dh.actionDate DESC")
     List<DonationHistory> findByDonorUserId(@Param("userId") Long userId);
@@ -52,4 +56,12 @@ public interface DonationHistoryRepository extends JpaRepository<DonationHistory
     
     @Query("SELECT dh FROM DonationHistory dh WHERE dh.bloodGroup = :bloodGroup ORDER BY dh.actionDate DESC")
     List<DonationHistory> findByBloodGroup(@Param("bloodGroup") DonorProfile.BloodGroup bloodGroup);
+    
+    @Query("SELECT COUNT(DISTINCT dh.donationRequest.id) FROM DonationHistory dh")
+long countDistinctDonationRequests();
+
+
+    // New method to find history entries by donation request
+    @Query("SELECT dh FROM DonationHistory dh WHERE dh.donationRequest = :donationRequest ORDER BY dh.actionDate DESC")
+    List<DonationHistory> findByDonationRequest(@Param("donationRequest") DonationRequest donationRequest);
 }

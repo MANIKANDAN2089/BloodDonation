@@ -1,12 +1,16 @@
 package com.blooddonation.app.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.List;
 
 @Entity
 @Table(name = "donor_profiles")
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class DonorProfile {
     
     @Id
@@ -16,6 +20,7 @@ public class DonorProfile {
     @OneToOne
     @JoinColumn(name = "user_id", referencedColumnName = "id")
     @NotNull(message = "User is required")
+    @JsonIgnoreProperties({"password", "role", "donorProfile"})
     private User user;
     
     @Enumerated(EnumType.STRING)
@@ -29,6 +34,15 @@ public class DonorProfile {
     
     @Column(name = "last_donation_date")
     private LocalDate lastDonationDate;
+    
+    // Relationships
+    @OneToMany(mappedBy = "donor", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @JsonIgnoreProperties({"donor"})
+    private List<DonationRequest> donationRequestsAsDonor;
+    
+    @OneToMany(mappedBy = "donor", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @JsonIgnoreProperties({"donor"})
+    private List<DonationHistory> donationHistories;
     
     // Constructors
     public DonorProfile() {}
@@ -79,6 +93,22 @@ public class DonorProfile {
     
     public void setLastDonationDate(LocalDate lastDonationDate) {
         this.lastDonationDate = lastDonationDate;
+    }
+    
+    public List<DonationRequest> getDonationRequestsAsDonor() {
+        return donationRequestsAsDonor;
+    }
+    
+    public void setDonationRequestsAsDonor(List<DonationRequest> donationRequestsAsDonor) {
+        this.donationRequestsAsDonor = donationRequestsAsDonor;
+    }
+    
+    public List<DonationHistory> getDonationHistories() {
+        return donationHistories;
+    }
+    
+    public void setDonationHistories(List<DonationHistory> donationHistories) {
+        this.donationHistories = donationHistories;
     }
     
     @Override

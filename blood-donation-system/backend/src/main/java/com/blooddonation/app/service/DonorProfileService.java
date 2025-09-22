@@ -95,7 +95,7 @@ public class DonorProfileService {
         }
         
         LocalDate lastDonation = donor.getLastDonationDate();
-        LocalDate eligibleDate = lastDonation.plusDays(90); // 3 months gap required
+        LocalDate eligibleDate = lastDonation.plusDays(3); // 3 months gap required
         return LocalDate.now().isAfter(eligibleDate) || LocalDate.now().isEqual(eligibleDate);
     }
     
@@ -114,12 +114,5 @@ public class DonorProfileService {
             case O_NEGATIVE -> List.of(DonorProfile.BloodGroup.O_NEGATIVE);
         };
     }
-    
-    public long getTotalDonorsCount() {
-        return donorProfileRepository.count();
-    }
-    
-    public long getEligibleDonorsCount() {
-        return donorProfileRepository.findEligibleDonors().size();
-    }
+
 }

@@ -14,15 +14,20 @@ import java.util.List;
 @Repository
 public interface DonationRequestRepository extends JpaRepository<DonationRequest, Long> {
     
-    List<DonationRequest> findByDonor(DonorProfile donor);
+    @Query("SELECT dr FROM DonationRequest dr WHERE dr.donor = :donor")
+    List<DonationRequest> findByDonor(@Param("donor") DonorProfile donor);
     
-    List<DonationRequest> findByRecipient(RecipientProfile recipient);
+    @Query("SELECT dr FROM DonationRequest dr WHERE dr.recipient = :recipient")
+    List<DonationRequest> findByRecipient(@Param("recipient") RecipientProfile recipient);
     
-    List<DonationRequest> findByStatus(DonationRequest.Status status);
+    @Query("SELECT dr FROM DonationRequest dr WHERE dr.status = :status")
+    List<DonationRequest> findByStatus(@Param("status") DonationRequest.Status status);
     
-    List<DonationRequest> findByDonorAndStatus(DonorProfile donor, DonationRequest.Status status);
+    @Query("SELECT dr FROM DonationRequest dr WHERE dr.donor = :donor AND dr.status = :status")
+    List<DonationRequest> findByDonorAndStatus(@Param("donor") DonorProfile donor, @Param("status") DonationRequest.Status status);
     
-    List<DonationRequest> findByRecipientAndStatus(RecipientProfile recipient, DonationRequest.Status status);
+    @Query("SELECT dr FROM DonationRequest dr WHERE dr.recipient = :recipient AND dr.status = :status")
+    List<DonationRequest> findByRecipientAndStatus(@Param("recipient") RecipientProfile recipient, @Param("status") DonationRequest.Status status);
     
     @Query("SELECT dr FROM DonationRequest dr WHERE dr.requestDate BETWEEN :startDate AND :endDate")
     List<DonationRequest> findByRequestDateBetween(@Param("startDate") LocalDateTime startDate, 
@@ -41,6 +46,9 @@ public interface DonationRequestRepository extends JpaRepository<DonationRequest
     
     @Query("SELECT dr FROM DonationRequest dr WHERE dr.status = 'PENDING' ORDER BY dr.requestDate ASC")
     List<DonationRequest> findPendingRequestsOrderByDate();
+    
+    @Query("SELECT dr FROM DonationRequest dr WHERE dr.status = 'PENDING' AND dr.donor IS NULL ORDER BY dr.requestDate ASC")
+    List<DonationRequest> findAvailableRequestsForDonors();
     
     @Query("SELECT COUNT(dr) FROM DonationRequest dr WHERE dr.donor.id = :donorId AND dr.status = 'ACCEPTED'")
     Long countAcceptedDonationsByDonorId(@Param("donorId") Long donorId);

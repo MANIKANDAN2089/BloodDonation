@@ -1,6 +1,5 @@
 package com.blooddonation.app.controller;
 
-import com.blooddonation.app.entity.BloodInventory;
 import com.blooddonation.app.entity.DonationRequest;
 import com.blooddonation.app.entity.User;
 import com.blooddonation.app.service.*;
@@ -8,24 +7,26 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/admin")
-@CrossOrigin(origins = "http://localhost:3000")
+@CrossOrigin(origins = {"http://localhost:3000", "http://localhost:3001"})
 public class AdminController {
+    
+    private static final Logger logger = LoggerFactory.getLogger(AdminController.class);
     
     @Autowired
     private UserService userService;
     
     @Autowired
     private DonationRequestService donationRequestService;
-    
-    @Autowired
-    private BloodInventoryService bloodInventoryService;
     
     @Autowired
     private DonorProfileService donorProfileService;
@@ -55,6 +56,32 @@ public class AdminController {
         }
     }
     
+    // Get all users with their profiles
+    @GetMapping("/users-with-profiles")
+    public ResponseEntity<List<Map<String, Object>>> getAllUsersWithProfiles() {
+        try {
+            List<User> users = userService.findAll();
+            List<Map<String, Object>> usersWithProfiles = users.stream().map(user -> {
+                Map<String, Object> userMap = new HashMap<>();
+                userMap.put("user", user);
+                
+                // Add profile information based on role
+                if (user.getRole() == User.Role.DONOR) {
+                    donorProfileService.findByUser(user).ifPresent(profile -> userMap.put("profile", profile));
+                } else if (user.getRole() == User.Role.RECIPIENT) {
+                    recipientProfileService.findByUser(user).ifPresent(profile -> userMap.put("profile", profile));
+                }
+                
+                return userMap;
+            }).collect(Collectors.toList());
+            
+            return ResponseEntity.ok(usersWithProfiles);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(null);
+        }
+    }
+    
     // Donation Request Management
     @GetMapping("/donation-requests")
     public ResponseEntity<List<DonationRequest>> getAllDonationRequests() {
@@ -66,71 +93,35 @@ public class AdminController {
             @PathVariable Long id,
             @RequestBody Map<String, String> request) {
         try {
-            DonationRequest.Status status = DonationRequest.Status.valueOf(request.get("status"));
+            logger.info("Updating request status for ID: {}, request: {}", id, request);
+            
+            String statusStr = request.get("status");
+            if (statusStr == null || statusStr.trim().isEmpty()) {
+                logger.warn("Status is required for request ID: {}", id);
+                return ResponseEntity.badRequest()
+                    .body(Map.of("error", "Status is required"));
+            }
+            
+            DonationRequest.Status status;
+            try {
+                status = DonationRequest.Status.valueOf(statusStr.toUpperCase());
+                logger.info("Parsed status: {}", status);
+            } catch (IllegalArgumentException e) {
+                logger.warn("Invalid status value: {} for request ID: {}", statusStr, id);
+                return ResponseEntity.badRequest()
+                    .body(Map.of("error", "Invalid status value: " + statusStr));
+            }
+            
             String notes = request.get("notes");
+            logger.info("Notes: {}", notes);
             
             DonationRequest updated = donationRequestService.updateRequestStatus(id, status, notes);
+            logger.info("Successfully updated request ID: {} to status: {}", id, status);
             return ResponseEntity.ok(Map.of("message", "Status updated", "request", updated));
         } catch (Exception e) {
+            logger.error("Error updating request status for ID: {}", id, e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("error", e.getMessage()));
         }
-    }
-    
-    // Blood Inventory Management
-    @GetMapping("/inventory")
-    public ResponseEntity<List<BloodInventory>> getAllInventory() {
-        return ResponseEntity.ok(bloodInventoryService.findAll());
-    }
-    
-    @PostMapping("/inventory")
-    public ResponseEntity<Map<String, Object>> createOrUpdateInventory(@RequestBody BloodInventory inventory) {
-        try {
-            BloodInventory saved = bloodInventoryService.createOrUpdateInventory(inventory);
-            return ResponseEntity.ok(Map.of("message", "Inventory updated", "inventory", saved));
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("error", e.getMessage()));
-        }
-    }
-    
-    @PutMapping("/inventory/{id}")
-    public ResponseEntity<Map<String, Object>> updateInventory(
-            @PathVariable Long id, @RequestBody BloodInventory inventory) {
-        try {
-            BloodInventory updated = bloodInventoryService.updateInventory(id, inventory);
-            return ResponseEntity.ok(Map.of("message", "Inventory updated", "inventory", updated));
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("error", e.getMessage()));
-        }
-    }
-    
-    @DeleteMapping("/inventory/{id}")
-    public ResponseEntity<Map<String, String>> deleteInventory(@PathVariable Long id) {
-        try {
-            bloodInventoryService.deleteInventory(id);
-            return ResponseEntity.ok(Map.of("message", "Inventory deleted successfully"));
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("error", e.getMessage()));
-        }
-    }
-    
-    // Dashboard Statistics
-    @GetMapping("/stats")
-    public ResponseEntity<Map<String, Object>> getDashboardStats() {
-        Map<String, Object> stats = new HashMap<>();
-        
-        stats.put("totalUsers", userService.getTotalUsersCount());
-        stats.put("totalDonors", donorProfileService.getTotalDonorsCount());
-        stats.put("totalRecipients", recipientProfileService.getTotalRecipientsCount());
-        stats.put("eligibleDonors", donorProfileService.getEligibleDonorsCount());
-        stats.put("totalRequests", donationRequestService.getTotalRequestsCount());
-        stats.put("pendingRequests", donationRequestService.getPendingRequestsCount());
-        stats.put("acceptedRequests", donationRequestService.getAcceptedRequestsCount());
-        stats.put("totalInventory", bloodInventoryService.getTotalInventoryQuantity());
-        
-        return ResponseEntity.ok(stats);
     }
 }

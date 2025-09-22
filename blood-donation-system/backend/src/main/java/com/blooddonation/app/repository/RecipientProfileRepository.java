@@ -15,9 +15,11 @@ import java.util.Optional;
 @Repository
 public interface RecipientProfileRepository extends JpaRepository<RecipientProfile, Long> {
     
-    Optional<RecipientProfile> findByUser(User user);
+    @Query("SELECT rp FROM RecipientProfile rp WHERE rp.user = :user")
+    Optional<RecipientProfile> findByUser(@Param("user") User user);
     
-    Optional<RecipientProfile> findByUserId(Long userId);
+    @Query("SELECT rp FROM RecipientProfile rp WHERE rp.user.id = :userId")
+    Optional<RecipientProfile> findByUserId(@Param("userId") Long userId);
     
     List<RecipientProfile> findByBloodGroup(DonorProfile.BloodGroup bloodGroup);
     

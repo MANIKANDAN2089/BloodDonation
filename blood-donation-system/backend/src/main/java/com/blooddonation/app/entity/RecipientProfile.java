@@ -1,13 +1,16 @@
 package com.blooddonation.app.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.List;
 
 @Entity
 @Table(name = "recipient_profiles")
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class RecipientProfile {
     
     @Id
@@ -17,6 +20,7 @@ public class RecipientProfile {
     @OneToOne
     @JoinColumn(name = "user_id", referencedColumnName = "id")
     @NotNull(message = "User is required")
+    @JsonIgnoreProperties({"password", "role", "recipientProfile"})
     private User user;
     
     @Enumerated(EnumType.STRING)
@@ -30,6 +34,15 @@ public class RecipientProfile {
     
     @Column(name = "required_date")
     private LocalDate requiredDate;
+    
+    // Relationships
+    @OneToMany(mappedBy = "recipient", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @JsonIgnoreProperties({"recipient"})
+    private List<DonationRequest> donationRequestsAsRecipient;
+    
+    @OneToMany(mappedBy = "recipient", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @JsonIgnoreProperties({"recipient"})
+    private List<DonationHistory> donationHistories;
     
     // Constructors
     public RecipientProfile() {}
@@ -80,6 +93,22 @@ public class RecipientProfile {
     
     public void setRequiredDate(LocalDate requiredDate) {
         this.requiredDate = requiredDate;
+    }
+    
+    public List<DonationRequest> getDonationRequestsAsRecipient() {
+        return donationRequestsAsRecipient;
+    }
+    
+    public void setDonationRequestsAsRecipient(List<DonationRequest> donationRequestsAsRecipient) {
+        this.donationRequestsAsRecipient = donationRequestsAsRecipient;
+    }
+    
+    public List<DonationHistory> getDonationHistories() {
+        return donationHistories;
+    }
+    
+    public void setDonationHistories(List<DonationHistory> donationHistories) {
+        this.donationHistories = donationHistories;
     }
     
     @Override

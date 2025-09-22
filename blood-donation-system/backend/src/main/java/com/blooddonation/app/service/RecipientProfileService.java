@@ -45,13 +45,8 @@ public class RecipientProfileService {
         return recipientProfileRepository.findByLocationContaining(location);
     }
     
-    public List<RecipientProfile> findUpcomingRequests() {
-        return recipientProfileRepository.findUpcomingRequests();
-    }
-    
-    public List<RecipientProfile> findByRequiredDateRange(LocalDate startDate, LocalDate endDate) {
-        return recipientProfileRepository.findByRequiredDateBetween(startDate, endDate);
-    }
+
+
     
     public RecipientProfile updateRecipientProfile(Long id, RecipientProfile updatedProfile) {
         return recipientProfileRepository.findById(id)
@@ -70,38 +65,10 @@ public class RecipientProfileService {
         }
         recipientProfileRepository.deleteById(id);
     }
-    
-    public List<RecipientProfile> findUrgentRequests() {
-        LocalDate today = LocalDate.now();
-        LocalDate nextWeek = today.plusDays(7);
-        return recipientProfileRepository.findByRequiredDateBetween(today, nextWeek);
-    }
-    
-    public List<RecipientProfile> findByBloodGroupAndLocation(DonorProfile.BloodGroup bloodGroup, String location) {
-        return recipientProfileRepository.findByBloodGroupAndLocationContaining(bloodGroup, location);
-    }
-    
-    public boolean isRequestUrgent(RecipientProfile recipient) {
-        if (recipient.getRequiredDate() == null) {
-            return false;
-        }
-        
-        LocalDate today = LocalDate.now();
-        LocalDate urgentThreshold = today.plusDays(3); // Consider urgent if needed within 3 days
-        
-        return recipient.getRequiredDate().isBefore(urgentThreshold) || 
-               recipient.getRequiredDate().isEqual(urgentThreshold);
-    }
-    
-    public long getTotalRecipientsCount() {
-        return recipientProfileRepository.count();
-    }
-    
-    public long getUrgentRequestsCount() {
-        return findUrgentRequests().size();
-    }
-    
-    public long getUpcomingRequestsCount() {
-        return recipientProfileRepository.findUpcomingRequests().size();
-    }
+
+
+
+
+
+
 }

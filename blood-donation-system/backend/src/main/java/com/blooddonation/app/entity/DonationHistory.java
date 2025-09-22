@@ -1,11 +1,15 @@
 package com.blooddonation.app.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "donation_history")
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class DonationHistory {
     
     @Id
@@ -15,16 +19,18 @@ public class DonationHistory {
     @ManyToOne
     @JoinColumn(name = "donation_request_id", referencedColumnName = "id")
     @NotNull(message = "Donation request is required")
+    @JsonIgnoreProperties({"donor", "recipient", "donationHistories"})
     private DonationRequest donationRequest;
     
     @ManyToOne
-    @JoinColumn(name = "donor_id", referencedColumnName = "id")
-    @NotNull(message = "Donor is required")
-    private DonorProfile donor;
+    @JoinColumn(name = "donor_id", referencedColumnName = "id", nullable = true)
+    @JsonIgnoreProperties({"user", "lastDonationDate", "donationRequestsAsDonor", "donationHistories"})
+    private DonorProfile donor; // Can be null initially, set when donor accepts request
     
     @ManyToOne
     @JoinColumn(name = "recipient_id", referencedColumnName = "id")
     @NotNull(message = "Recipient is required")
+    @JsonIgnoreProperties({"user", "requiredDate", "donationRequestsAsRecipient", "donationHistories"})
     private RecipientProfile recipient;
     
     @Enumerated(EnumType.STRING)
@@ -38,9 +44,9 @@ public class DonationHistory {
     @Column(length = 1000)
     private String notes;
     
-    @Column(name = "blood_group")
+    @Column(name = "blood_group", nullable = true)
     @Enumerated(EnumType.STRING)
-    private DonorProfile.BloodGroup bloodGroup;
+    private DonorProfile.BloodGroup bloodGroup; // Can be null when donor is not assigned yet
     
     // Constructors
     public DonationHistory() {
@@ -53,7 +59,10 @@ public class DonationHistory {
         this.recipient = donationRequest.getRecipient();
         this.action = action;
         this.notes = notes;
-        this.bloodGroup = donationRequest.getDonor().getBloodGroup();
+        // Set blood group from recipient (required blood group) by default
+        // If donor is assigned later, it will be updated to donor's blood group
+        this.bloodGroup = (donationRequest.getRecipient() != null) ? 
+                         donationRequest.getRecipient().getBloodGroup() : null;
         this.actionDate = LocalDateTime.now();
     }
     
